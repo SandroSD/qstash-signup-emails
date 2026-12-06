@@ -1,0 +1,2 @@
+# pnpm settings for this repository (pnpm 11 reads them from this file).
+minimumReleaseAge: 1440
