@@ -42,6 +42,11 @@ On Windows, run the commands in PowerShell. Git Bash can fail while unzipping th
 ```powershell
 pnpm install
 cp .env.example .env
+```
+
+Open `.env` and fill in the four required variables, following [Environment variables](#environment-variables). For the local dev server, use the values in the "Local dev server" column. Set `DEBUG_ENDPOINTS=true` too, because the demo reads the fake outbox, and `WELCOME_DELAY_SECONDS=10` to make the demo quicker. Then:
+
+```powershell
 docker compose up -d qstash
 pnpm dev
 ```
@@ -53,8 +58,6 @@ pnpm demo signup
 ```
 
 The other scenarios are `retries`, `non-retryable` and `duplicate`. The app logs one JSON line per event (`signup.accepted`, `qstash.published`, `job.received`, `mail.sent`, ...) so you can follow a message from publish to delivery.
-
-The credentials in `.env.example` are the public test credentials of the QStash dev server. They are not secrets.
 
 ## Scenarios
 
@@ -77,47 +80,68 @@ Other simulations are available in the `simulate` field of `POST /signup`: `retr
 | `GET /health`                     | Liveness check.                                                                          |
 | `GET /debug/outbox`               | The emails the fake mailer "sent". Only with `DEBUG_ENDPOINTS=true`.                     |
 
-## Configuration
+## Environment variables
 
-All settings come from environment variables and are validated at startup. See [`.env.example`](.env.example).
+All settings come from environment variables and are validated at startup. [`.env.example`](.env.example) lists them with empty values: copy it to `.env` and fill it in. `.env` is ignored by git, so your values stay on your machine. An empty optional variable uses its default. If a required one is empty, the app stops at startup and names it.
 
-| Variable                                                | Default                       | Meaning                                                                                    |
-| ------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
-| `PUBLIC_BASE_URL`                                       | none                          | Origin where QStash reaches this app. It is the base of every URL QStash signs.            |
-| `QSTASH_URL`, `QSTASH_TOKEN`                            | `http://localhost:8080`, none | QStash API and token.                                                                      |
-| `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | none                          | Keys used to verify deliveries. Both are checked, so key rotation does not break delivery. |
-| `WELCOME_DELAY_SECONDS`                                 | `30`                          | Delay before the email is delivered.                                                       |
-| `QSTASH_RETRIES`                                        | `3`                           | Retries after the first delivery.                                                          |
-| `QSTASH_RETRY_DELAY`                                    | empty                         | Retry delay expression in milliseconds. Empty uses the QStash default backoff.             |
-| `DEBUG_ENDPOINTS`                                       | `false`                       | Exposes `GET /debug/outbox`.                                                               |
+### Required
+
+| Variable                     | What it is                                                                                                     | Local dev server                                                   | Upstash Console (real service)                                                        |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `PUBLIC_BASE_URL`            | Origin where QStash reaches this app. It is the base of every URL QStash signs, so it must be the public one.  | `http://host.docker.internal:3000` (the dev server runs in Docker) | The public HTTPS URL of your deployment. `localhost` is not reachable from the cloud. |
+| `QSTASH_TOKEN`               | Token the app uses to publish messages.                                                                        | Test user 1 token, from the local development page below           | The `QSTASH_TOKEN` shown on the QStash page of the console.                           |
+| `QSTASH_CURRENT_SIGNING_KEY` | Key that verifies the signature of each delivery.                                                              | Test user 1 current signing key                                    | The `QSTASH_CURRENT_SIGNING_KEY` on the same page.                                    |
+| `QSTASH_NEXT_SIGNING_KEY`    | The key QStash will use after the next rotation. Both keys are checked, so a rotation does not break delivery. | Test user 1 next signing key                                       | The `QSTASH_NEXT_SIGNING_KEY` on the same page.                                       |
+
+Where to get them:
+
+- **Local dev server.** The [QStash local development page](https://upstash.com/docs/qstash/howto/local-development?utm_source=sandro-dezerio) lists the public test credentials of its test users. Copy the four values of user 1. They are documented test values, not secrets, and they only work against the dev server.
+- **Real service.** Create an account at the [Upstash Console](https://console.upstash.com/qstash?utm_source=sandro-dezerio) (sign-in with GitHub, Google or email works) and open the QStash page. It shows `QSTASH_URL`, `QSTASH_TOKEN` and the two signing keys. These are real secrets: never commit them, never paste them in an issue. The free plan has a daily message limit and every delivery attempt counts as a message, so check the current limits in the QStash documentation before running the retry scenarios against it.
+
+### Optional
+
+| Variable                | Default                 | What it is                                                                                                               |
+| ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `QSTASH_URL`            | `http://localhost:8080` | QStash API address. Leave empty for the local dev server. For the real service, copy the `QSTASH_URL` from the console.  |
+| `PORT`                  | `3000`                  | Port this app listens on. If you change it, change `PUBLIC_BASE_URL` too.                                                |
+| `LOG_LEVEL`             | `info`                  | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.                                                          |
+| `WELCOME_DELAY_SECONDS` | `30`                    | Delay before the email is delivered.                                                                                     |
+| `QSTASH_RETRIES`        | `3`                     | Retries after the first delivery.                                                                                        |
+| `QSTASH_RETRY_DELAY`    | empty                   | Retry delay as an expression in milliseconds, for example `1000 * (1 + retried)`. Empty uses the QStash default backoff. |
+| `DEBUG_ENDPOINTS`       | `false`                 | `true` exposes `GET /debug/outbox`. Keep it `false` anywhere that is not your own machine.                               |
 
 ## Project layout
 
 ```text
 src/
-  constants.ts       header names, limits, error codes, log event names
-  errors.ts          AppError and its subclasses: status, code and headers in one place
-  config.ts          environment validation (zod)
-  app.ts             Express app factory
-  server.ts          wiring and startup
+  constants.ts        every constant: headers, limits, defaults, error codes, log event names
+  types/              interfaces and types only, one file per area (job, queue, mailer, http, ...)
+  schemas/            zod schemas only: environment, sign-up request, job message, simulations
+  config/             load-config.ts reads and validates the environment
+  errors/             AppError and its subclasses, grouped by kind (request, job, queue)
+  domain/             pure functions: build the job, deduplication id, failure simulations
+  infra/              code that talks to the outside: QStash client, publisher, verifier, fake mailer, logger
   http/
-    routes.ts        the route table: method, path and zod schema of every endpoint
-    mount.ts         reads, verifies and validates each request, then calls its handler
-    error-handler.ts the only place that turns an error into a response and a log line
-    types.ts         handler types
-  handlers/          one small file per endpoint; they only decide what to answer
-  domain/            job payload, deduplication id, failure simulations
-  infra/             QStash publisher and signature verifier, fake mailer, logger
-test/unit/           unit tests, including signature checks with hand-made JWTs
-scripts/demo.ts      the scenarios above
-compose.yaml         local QStash dev server
+    routes.ts         the route table: method, path and zod schema of every endpoint
+    mount.ts          registers each route and calls its handler
+    body-readers.ts   reads the raw body, verifies the signature, validates with the route schema
+    error-handler.ts  the only place that turns an error into a response and a log line
+  handlers/           one small file per endpoint; they only decide what to answer
+  app.ts              Express app factory
+  server.ts           wiring and startup
+test/unit/            unit tests, including signature checks with hand-made JWTs
+scripts/demo.ts       the scenarios above
+compose.yaml          local QStash dev server
 ```
+
+One rule keeps files easy to read: a file holds one kind of thing. Types and interfaces live in `types/`, schemas in `schemas/`, constants in `constants.ts`, and functions and classes in their own files.
 
 ### Adding an endpoint
 
-1. Add it to `src/http/routes.ts` with its method, path and the zod schema of its body.
-2. Write its handler in `src/handlers/`. It receives the validated, typed body and returns a status and a body, or throws an `AppError`.
-3. Register it in `src/handlers/index.ts`. The compiler fails until every route has a handler.
+1. If it has a body, write its zod schema in `src/schemas/`.
+2. Add it to `src/http/routes.ts` with its method, path and that schema.
+3. Write its handler in `src/handlers/`. It receives the validated, typed body and returns a status and a body, or throws an `AppError`.
+4. Register it in `src/handlers/index.ts`. The compiler fails until every route has a handler.
 
 ## Development
 
