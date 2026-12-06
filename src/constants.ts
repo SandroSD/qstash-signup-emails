@@ -6,6 +6,27 @@
 /** HTTP status QStash understands as "do not retry this message": it goes straight to the dead-letter queue. */
 export const NON_RETRYABLE_STATUS = 489;
 
+/** Value QStash expects in the `Upstash-NonRetryable-Error` header. */
+export const NON_RETRYABLE_HEADER_VALUE = "true";
+
+/** HTTP status codes the app answers with, so no handler or error class carries a bare number. */
+export const HTTP_STATUS = {
+  OK: 200,
+  ACCEPTED: 202,
+  BAD_REQUEST: 400,
+  UNAUTHORIZED: 401,
+  NOT_FOUND: 404,
+  PAYLOAD_TOO_LARGE: 413,
+  INTERNAL_SERVER_ERROR: 500,
+  BAD_GATEWAY: 502,
+  SERVICE_UNAVAILABLE: 503,
+} as const;
+
+/** Reasons the verifier reports when it rejects a delivery without asking the Receiver. */
+export const SIGNATURE_FAILURE_REASONS = {
+  MISSING: "missing_signature",
+} as const;
+
 export const LOG_LEVELS = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
 
 /** Values the app uses when an environment variable is empty or missing. */
@@ -61,6 +82,7 @@ export const ERROR_CODES = {
   INVALID_REQUEST: "invalid_request",
   INVALID_PAYLOAD: "invalid_payload",
   INVALID_SIGNATURE: "invalid_signature",
+  SIMULATION_DISABLED: "simulation_disabled",
   NOT_FOUND: "not_found",
   PAYLOAD_TOO_LARGE: "payload_too_large",
   QUEUE_UNAVAILABLE: "queue_unavailable",

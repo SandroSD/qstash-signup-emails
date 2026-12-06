@@ -70,7 +70,7 @@ The other scenarios are `retries`, `non-retryable` and `duplicate`. The app logs
 | `pnpm demo non-retryable` | Answers `489`                   | One delivery, no retries, the message in the dead-letter queue         |
 | `pnpm demo duplicate`     | Sends the email once            | The second publish is accepted but not enqueued (`deduplicated: true`) |
 
-Other simulations are available in the `simulate` field of `POST /signup`: `retry-after` (a `503` with `Retry-After`) and `slow` (sleeps before answering).
+Other simulations are available in the `simulate` field of `POST /signup`: `retry-after` (a `503` with `Retry-After`) and `slow` (sleeps before answering). The `simulate` field only works with `DEBUG_ENDPOINTS=true`. Without it, `POST /signup` answers `400` with `simulation_disabled`.
 
 ## API
 
@@ -110,7 +110,7 @@ Where to get them:
 | `WELCOME_DELAY_SECONDS` | `30`                    | Delay before the email is delivered.                                                                                     |
 | `QSTASH_RETRIES`        | `3`                     | Retries after the first delivery.                                                                                        |
 | `QSTASH_RETRY_DELAY`    | empty                   | Retry delay as an expression in milliseconds, for example `1000 * (1 + retried)`. Empty uses the QStash default backoff. |
-| `DEBUG_ENDPOINTS`       | `false`                 | `true` exposes `GET /debug/outbox`. Keep it `false` anywhere that is not your own machine.                               |
+| `DEBUG_ENDPOINTS`       | `false`                 | `true` exposes `GET /debug/outbox` and accepts the `simulate` field. Keep it `false` anywhere that is not your own machine. |
 
 ## Project layout
 

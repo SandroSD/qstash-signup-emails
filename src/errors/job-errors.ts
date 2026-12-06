@@ -1,4 +1,11 @@
-import { ERROR_CODES, HEADERS, LOG_EVENTS, NON_RETRYABLE_STATUS } from "../constants.ts";
+import {
+  ERROR_CODES,
+  HEADERS,
+  HTTP_STATUS,
+  LOG_EVENTS,
+  NON_RETRYABLE_HEADER_VALUE,
+  NON_RETRYABLE_STATUS,
+} from "../constants.ts";
 import type { AppErrorOptions, LogLevel, NonRetryableErrorInput } from "../types/errors.ts";
 import { AppError } from "./app-error.ts";
 
@@ -10,7 +17,7 @@ export class NonRetryableError extends AppError {
   readonly status = NON_RETRYABLE_STATUS;
   readonly code: string;
   readonly event: string;
-  override readonly headers = { [HEADERS.UPSTASH_NON_RETRYABLE_ERROR]: "true" };
+  override readonly headers = { [HEADERS.UPSTASH_NON_RETRYABLE_ERROR]: NON_RETRYABLE_HEADER_VALUE };
   override readonly logLevel: LogLevel;
 
   constructor(input: NonRetryableErrorInput, options?: AppErrorOptions) {
@@ -23,7 +30,7 @@ export class NonRetryableError extends AppError {
 
 /** The demo asked for a failure: QStash sees a 500 and retries. */
 export class SimulatedFailureError extends AppError {
-  readonly status = 500;
+  readonly status = HTTP_STATUS.INTERNAL_SERVER_ERROR;
   readonly code = ERROR_CODES.SIMULATED_FAILURE;
   readonly event = LOG_EVENTS.JOB_FAILED_SIMULATED;
 
@@ -34,7 +41,7 @@ export class SimulatedFailureError extends AppError {
 
 /** The demo asked for a 503 with Retry-After: QStash waits that long before the next delivery. */
 export class SimulatedUnavailableError extends AppError {
-  readonly status = 503;
+  readonly status = HTTP_STATUS.SERVICE_UNAVAILABLE;
   readonly code = ERROR_CODES.SIMULATED_UNAVAILABLE;
   readonly event = LOG_EVENTS.JOB_RETRY_AFTER;
   override readonly headers: Record<string, string>;

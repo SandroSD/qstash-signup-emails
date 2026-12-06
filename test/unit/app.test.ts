@@ -119,6 +119,32 @@ describe("POST /signup", () => {
     expect(ctx.publisher.published[0]?.email).toBe("ada@example.com");
   });
 
+  it("rejects a failure simulation unless debug endpoints are on", async () => {
+    const response = await post({
+      email: "ada@example.com",
+      name: "Ada",
+      simulate: { mode: "non-retryable" },
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "simulation_disabled" });
+    expect(ctx.publisher.published).toHaveLength(0);
+  });
+
+  it("accepts a failure simulation when debug endpoints are on", async () => {
+    const debug = setup({ debugEndpoints: true });
+    const response = await debug.app.request("/signup", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: "ada@example.com",
+        name: "Ada",
+        simulate: { mode: "fail-n", times: 2 },
+      }),
+    });
+    expect(response.status).toBe(202);
+    expect(debug.publisher.published[0]?.simulate).toEqual({ mode: "fail-n", times: 2 });
+  });
+
   it("reports when QStash deduplicated the publish", async () => {
     ctx.publisher.deduplicated = true;
     const response = await post({ email: "ada@example.com", name: "Ada" });

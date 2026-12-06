@@ -1,5 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
-import { ERROR_CODES, LOG_EVENTS } from "../constants.ts";
+import { ERROR_CODES, HTTP_STATUS, LOG_EVENTS } from "../constants.ts";
 import { AppError } from "../errors/app-error.ts";
 import { NotFoundError, PayloadTooLargeError } from "../errors/request-errors.ts";
 import type { Logger } from "../types/logger.ts";
@@ -50,6 +50,6 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
     }
 
     logger.error({ event: LOG_EVENTS.UNHANDLED_ERROR, err: error }, LOG_EVENTS.UNHANDLED_ERROR);
-    res.status(500).json({ error: ERROR_CODES.INTERNAL_ERROR });
+    res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({ error: ERROR_CODES.INTERNAL_ERROR });
   };
 }

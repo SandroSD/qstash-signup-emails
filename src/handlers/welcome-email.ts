@@ -1,4 +1,4 @@
-import { ERROR_CODES, HEADERS, LOG_EVENTS, RESPONSE_STATUS } from "../constants.ts";
+import { ERROR_CODES, HEADERS, HTTP_STATUS, LOG_EVENTS, RESPONSE_STATUS } from "../constants.ts";
 import { decideOutcome } from "../domain/failure-sim.ts";
 import {
   NonRetryableError,
@@ -36,7 +36,7 @@ export function createWelcomeEmailHandler(deps: AppDeps): Handler<WelcomeEmailJo
         { ...logContext, event: LOG_EVENTS.JOB_DUPLICATE_SKIPPED },
         LOG_EVENTS.JOB_DUPLICATE_SKIPPED,
       );
-      return { status: 200, body: { status: RESPONSE_STATUS.ALREADY_SENT } };
+      return { status: HTTP_STATUS.OK, body: { status: RESPONSE_STATUS.ALREADY_SENT } };
     }
 
     const outcome = decideOutcome(job.simulate, retried);
@@ -65,7 +65,7 @@ export function createWelcomeEmailHandler(deps: AppDeps): Handler<WelcomeEmailJo
             { ...logContext, event: LOG_EVENTS.JOB_DUPLICATE_SKIPPED },
             LOG_EVENTS.JOB_DUPLICATE_SKIPPED,
           );
-          return { status: 200, body: { status: RESPONSE_STATUS.ALREADY_SENT } };
+          return { status: HTTP_STATUS.OK, body: { status: RESPONSE_STATUS.ALREADY_SENT } };
         }
         break;
       case "proceed":
@@ -84,6 +84,6 @@ export function createWelcomeEmailHandler(deps: AppDeps): Handler<WelcomeEmailJo
       deps.now(),
     );
     deps.logger.info({ ...logContext, event: LOG_EVENTS.MAIL_SENT }, LOG_EVENTS.MAIL_SENT);
-    return { status: 200, body: { status: RESPONSE_STATUS.SENT } };
+    return { status: HTTP_STATUS.OK, body: { status: RESPONSE_STATUS.SENT } };
   };
 }
