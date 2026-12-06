@@ -95,7 +95,7 @@ All settings come from environment variables and are validated at startup. [`.en
 
 Where to get them:
 
-- **Local dev server.** The [QStash local development page](https://upstash.com/docs/qstash/howto/local-development?utm_source=sandro-dezerio) lists the public test credentials of its test users. Copy the four values of user 1. They are documented test values, not secrets, and they only work against the dev server.
+- **Local dev server.** The [QStash local development page](https://upstash.com/docs/qstash/howto/local-development?utm_source=sandro-dezerio) lists the public test credentials of its test users. Copy the four values of user 1. They are documented test values, not secrets, and they only work against the dev server. The dev server also prints the same four values when it starts: run `docker compose logs qstash`.
 - **Real service.** Create an account at the [Upstash Console](https://console.upstash.com/qstash?utm_source=sandro-dezerio) (sign-in with GitHub, Google or email works) and open the QStash page. It shows `QSTASH_URL`, `QSTASH_TOKEN` and the two signing keys. These are real secrets: never commit them, never paste them in an issue. The free plan has a daily message limit and every delivery attempt counts as a message, so check the current limits in the QStash documentation before running the retry scenarios against it.
 
 ### Optional
