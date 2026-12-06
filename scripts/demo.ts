@@ -33,11 +33,17 @@ const log = (message: string) =>
   console.log(`${new Date().toISOString().slice(11, 23)} ${message}`);
 
 async function signup(simulate?: object): Promise<SignupResponse> {
-  const response = await fetch(`${appUrl}${routes.signup.path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, name: "Ada", ...(simulate ? { simulate } : {}) }),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${appUrl}${routes.signup.path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, name: "Ada", ...(simulate ? { simulate } : {}) }),
+    });
+  } catch {
+    log(`cannot reach the app at ${appUrl}. Is it running? (pnpm start)`);
+    process.exit(1);
+  }
   const body = (await response.json()) as SignupResponse;
   log(`POST ${routes.signup.path} -> ${response.status} ${JSON.stringify(body)}`);
   if (response.status !== 202) {
@@ -49,12 +55,20 @@ async function signup(simulate?: object): Promise<SignupResponse> {
 async function waitForEmail(signupId: string, timeoutMs: number): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const response = await fetch(`${appUrl}${routes.debugOutbox.path}`);
-    const outbox = (await response.json()) as OutboxResponse;
-    const sent = outbox.sent.find((item) => item.signupId === signupId);
-    if (sent) {
-      log(`email sent to ${sent.to} on delivery number ${sent.attempt}`);
-      return true;
+    try {
+      const response = await fetch(`${appUrl}${routes.debugOutbox.path}`);
+      if (response.status === 404) {
+        log("the outbox is not exposed: set DEBUG_ENDPOINTS=true in .env and restart the app");
+        process.exit(1);
+      }
+      const outbox = (await response.json()) as OutboxResponse;
+      const sent = outbox.sent.find((item) => item.signupId === signupId);
+      if (sent) {
+        log(`email sent to ${sent.to} on delivery number ${sent.attempt}`);
+        return true;
+      }
+    } catch {
+      // The app may be restarting for a moment. Keep trying until the deadline.
     }
     await sleep(500);
   }

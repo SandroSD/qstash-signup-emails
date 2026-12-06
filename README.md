@@ -48,8 +48,10 @@ Open `.env` and fill in the four required variables, following [Environment vari
 
 ```powershell
 docker compose up -d qstash
-pnpm dev
+pnpm start
 ```
+
+`pnpm dev` does the same but restarts the app whenever a file changes. The fake mailer keeps its emails in memory, so a restart empties it. Use `pnpm start` when you run the scenarios.
 
 In a second terminal, run a scenario:
 
