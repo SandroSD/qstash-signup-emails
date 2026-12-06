@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import type { routes } from "../http/routes.ts";
 
-export type HttpMethod = "get" | "post";
+type HttpMethod = "get" | "post";
 
 interface BaseRoute {
   readonly method: HttpMethod;
@@ -11,12 +11,12 @@ interface BaseRoute {
 }
 
 /** A route that reads no body. */
-export interface PlainRoute extends BaseRoute {
+interface PlainRoute extends BaseRoute {
   readonly kind: "plain";
 }
 
 /** A route called by clients: the JSON body is parsed and validated with the `body` schema (400 on failure). */
-export interface JsonRoute<B extends z.ZodType = z.ZodType> extends BaseRoute {
+interface JsonRoute<B extends z.ZodType = z.ZodType> extends BaseRoute {
   readonly kind: "json";
   readonly body: B;
 }
@@ -26,22 +26,20 @@ export interface JsonRoute<B extends z.ZodType = z.ZodType> extends BaseRoute {
  * published URL first (401 on failure), then the body is validated with the `body` schema. A body
  * that does not match answers 489, because QStash retrying the same bytes cannot fix it.
  */
-export interface QStashRoute<B extends z.ZodType = z.ZodType> extends BaseRoute {
+interface QStashRoute<B extends z.ZodType = z.ZodType> extends BaseRoute {
   readonly kind: "qstash";
   readonly body: B;
 }
 
 export type RouteDefinition = PlainRoute | JsonRoute | QStashRoute;
 
-export type Routes = typeof routes;
-export type RouteName = keyof Routes;
+type Routes = typeof routes;
+type RouteName = keyof Routes;
 
 /** The type of the validated body a route's handler receives, taken from the route's zod schema. */
-export type BodyOf<R> = R extends { readonly body: infer S extends z.ZodType }
-  ? z.output<S>
-  : undefined;
+type BodyOf<R> = R extends { readonly body: infer S extends z.ZodType } ? z.output<S> : undefined;
 
-export interface HandlerContext<B> {
+interface HandlerContext<B> {
   /** The body, already parsed and validated with the route's zod schema. `undefined` on routes without a body. */
   readonly body: B;
   /** Reads a request header, case insensitive. */

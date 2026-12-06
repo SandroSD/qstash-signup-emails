@@ -76,7 +76,7 @@ switch (scenario) {
   }
   case "non-retryable": {
     // The endpoint answers 489 with the non-retryable header: QStash must not retry.
-    const { signupId } = await signup({ mode: "non-retryable" });
+    const { signupId, messageId } = await signup({ mode: "non-retryable" });
     const sent = await waitForEmail(signupId, 30_000);
     log(sent ? "unexpected: the email was sent" : "as expected, nothing was sent");
     const client = new Client({
@@ -85,7 +85,11 @@ switch (scenario) {
       devMode: false,
     });
     const dlq = await client.dlq.listMessages();
-    log(`messages in the dead-letter queue: ${dlq.messages.length}`);
+    const ours = dlq.messages.filter((message) => message.messageId === messageId);
+    log(
+      `dead-letter queue: ${dlq.messages.length} message(s) in total, ${ours.length} from this run` +
+        (ours[0] ? `, last response status ${ours[0].responseStatus}` : ""),
+    );
     break;
   }
   case "duplicate": {

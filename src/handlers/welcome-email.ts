@@ -58,6 +58,15 @@ export function createWelcomeEmailHandler(deps: AppDeps): Handler<WelcomeEmailJo
         });
       case "slow":
         await deps.sleep(outcome.ms);
+        // A slow delivery can overlap with a second one for the same message. Check again after
+        // waiting, because the other one may have sent the email in the meantime.
+        if (deps.mailer.has(job.signupId)) {
+          deps.logger.info(
+            { ...logContext, event: LOG_EVENTS.JOB_DUPLICATE_SKIPPED },
+            LOG_EVENTS.JOB_DUPLICATE_SKIPPED,
+          );
+          return { status: 200, body: { status: RESPONSE_STATUS.ALREADY_SENT } };
+        }
         break;
       case "proceed":
         break;

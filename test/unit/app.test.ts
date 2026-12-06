@@ -246,6 +246,55 @@ describe("POST /jobs/welcome-email", () => {
   });
 });
 
+describe("overlapping deliveries of the same message", () => {
+  it("sends one email when a slow delivery overlaps with a second one", async () => {
+    const mailer = new FakeMailer();
+    let releaseFirst: () => void = () => undefined;
+    let calls = 0;
+    const app = testClient(
+      createApp(
+        {
+          publicBaseUrl: BASE_URL,
+          debugEndpoints: false,
+          logger: createLogger("silent"),
+          publisher: new FakePublisher(),
+          verifier: new QStashSignatureVerifier(
+            createQStashReceiver({ currentSigningKey: CURRENT_KEY, nextSigningKey: NEXT_KEY }),
+          ),
+          mailer,
+          now: () => new Date("2026-12-05T12:00:00.000Z"),
+          // Only the first (slow) delivery waits, until the second one has finished.
+          sleep: () => {
+            calls += 1;
+            return calls === 1
+              ? new Promise<void>((resolve) => {
+                  releaseFirst = resolve;
+                })
+              : Promise.resolve();
+          },
+        },
+        { welcomeDelaySeconds: 30 },
+      ),
+    );
+
+    const slowBody = jobBody({ simulate: { mode: "slow", ms: 1000 } });
+    const first = deliver(app, slowBody);
+    // Wait until the first delivery is inside its sleep.
+    while (calls === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    const second = await deliver(app, jobBody(), { retried: 1 });
+    expect(second.status).toBe(200);
+    expect(mailer.list()).toHaveLength(1);
+
+    releaseFirst();
+    const firstResponse = await first;
+    expect(firstResponse.status).toBe(200);
+    expect(await firstResponse.json()).toEqual({ status: "already_sent" });
+    expect(mailer.list()).toHaveLength(1);
+  });
+});
+
 describe("POST /jobs/welcome-email/failed", () => {
   it("accepts a correctly signed failure callback", async () => {
     const { app } = setup();
