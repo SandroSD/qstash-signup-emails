@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildWelcomeEmailJob,
-  signupRequestSchema,
-  welcomeDeduplicationId,
-  welcomeEmailJobSchema,
-} from "../../src/domain/welcome-email.ts";
+import { welcomeDeduplicationId } from "../../src/domain/deduplication.ts";
+import { buildWelcomeEmailJob } from "../../src/domain/welcome-email-job.ts";
+import { signupRequestSchema } from "../../src/schemas/signup.ts";
+import { welcomeEmailJobSchema } from "../../src/schemas/welcome-email-job.ts";
 
 describe("welcomeDeduplicationId", () => {
   it("is the same for the same address, ignoring case and surrounding spaces", () => {

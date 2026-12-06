@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../src/app.ts";
-import type { WelcomeEmailJob } from "../../src/domain/welcome-email.ts";
 import { createLogger } from "../../src/infra/logger.ts";
 import { FakeMailer } from "../../src/infra/mailer-fake.ts";
-import {
-  createQStashReceiver,
-  type JobPublisher,
-  QStashSignatureVerifier,
-} from "../../src/infra/qstash.ts";
+import { createQStashReceiver } from "../../src/infra/qstash-client.ts";
+import { QStashSignatureVerifier } from "../../src/infra/qstash-verifier.ts";
+import type { WelcomeEmailJob } from "../../src/types/job.ts";
+import type { JobPublisher } from "../../src/types/queue.ts";
 import { CURRENT_KEY, NEXT_KEY, signQStashJwt } from "./helpers/qstash-jwt.ts";
 import { closeTestServers, testClient } from "./helpers/test-client.ts";
 

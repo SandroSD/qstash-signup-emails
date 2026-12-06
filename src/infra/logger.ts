@@ -1,6 +1,5 @@
-import { type Logger, pino } from "pino";
-
-export type { Logger };
+import { pino } from "pino";
+import type { Logger } from "../types/logger.ts";
 
 export function createLogger(level: string): Logger {
   return pino({

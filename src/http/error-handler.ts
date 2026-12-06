@@ -1,7 +1,8 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import { ERROR_CODES, LOG_EVENTS } from "../constants.ts";
-import { AppError, NotFoundError, PayloadTooLargeError } from "../errors.ts";
-import type { Logger } from "../infra/logger.ts";
+import { AppError } from "../errors/app-error.ts";
+import { NotFoundError, PayloadTooLargeError } from "../errors/request-errors.ts";
+import type { Logger } from "../types/logger.ts";
 
 /** Any request that matched no route ends here. */
 export const notFoundHandler: RequestHandler = (_req, _res, next) => {

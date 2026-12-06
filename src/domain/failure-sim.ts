@@ -1,11 +1,4 @@
-import type { Simulation } from "./welcome-email.ts";
-
-export type JobOutcome =
-  | { kind: "proceed" }
-  | { kind: "fail" }
-  | { kind: "non-retryable" }
-  | { kind: "retry-after"; seconds: number }
-  | { kind: "slow"; ms: number };
+import type { JobOutcome, Simulation } from "../types/job.ts";
 
 /**
  * Decides what the job endpoint does for a delivery. `retried` is the value of the

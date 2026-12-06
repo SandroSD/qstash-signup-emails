@@ -1,21 +1,10 @@
-export interface SentEmail {
-  signupId: string;
-  to: string;
-  name: string;
-  subject: string;
-  messageId: string | null;
-  /** 1 for the first delivery attempt that reached the mailer, 2 for the first retry, and so on. */
-  attempt: number;
-  sentAt: string;
-}
-
-export type EmailToSend = Omit<SentEmail, "sentAt">;
+import type { EmailToSend, Mailer, SentEmail } from "../types/mailer.ts";
 
 /**
  * A mailer that does not send anything. It keeps every "sent" email in memory, keyed by sign-up
  * id, so the demo and the tests can check what would have been delivered.
  */
-export class FakeMailer {
+export class FakeMailer implements Mailer {
   readonly #sent = new Map<string, SentEmail>();
 
   has(signupId: string): boolean {

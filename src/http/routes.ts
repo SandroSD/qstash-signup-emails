@@ -1,49 +1,7 @@
-import type { z } from "zod";
-import {
-  failureCallbackSchema,
-  signupRequestSchema,
-  welcomeEmailJobSchema,
-} from "../domain/welcome-email.ts";
-
-export type HttpMethod = "get" | "post";
-
-interface BaseRoute {
-  readonly method: HttpMethod;
-  readonly path: string;
-  /** Only mounted when DEBUG_ENDPOINTS is on. */
-  readonly debugOnly?: true;
-}
-
-/** A route that reads no body. */
-export interface PlainRoute extends BaseRoute {
-  readonly kind: "plain";
-}
-
-/** A route called by clients: the JSON body is parsed and validated with the `body` schema (400 on failure). */
-export interface JsonRoute<B extends z.ZodType = z.ZodType> extends BaseRoute {
-  readonly kind: "json";
-  readonly body: B;
-}
-
-/**
- * A route called by QStash: the Upstash-Signature header is verified against the raw body and the
- * published URL first (401 on failure), then the body is validated with the `body` schema. A body
- * that does not match answers 489, because QStash retrying the same bytes cannot fix it.
- */
-export interface QStashRoute<B extends z.ZodType = z.ZodType> extends BaseRoute {
-  readonly kind: "qstash";
-  readonly body: B;
-}
-
-export type RouteDefinition = PlainRoute | JsonRoute | QStashRoute;
-
-export type Routes = typeof routes;
-export type RouteName = keyof Routes;
-
-/** The type of the validated body a route's handler receives, taken from the route's zod schema. */
-export type BodyOf<R> = R extends { readonly body: infer S extends z.ZodType }
-  ? z.output<S>
-  : undefined;
+import { failureCallbackSchema } from "../schemas/failure-callback.ts";
+import { signupRequestSchema } from "../schemas/signup.ts";
+import { welcomeEmailJobSchema } from "../schemas/welcome-email-job.ts";
+import type { RouteDefinition } from "../types/http.ts";
 
 /**
  * The single place that lists every endpoint: its method, its path and the schema of its body.

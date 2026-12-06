@@ -1,8 +1,9 @@
 import { LOG_EVENTS } from "../constants.ts";
-import type { AppDeps } from "../deps.ts";
-import { buildWelcomeEmailJob, type SignupRequest } from "../domain/welcome-email.ts";
-import { QueueUnavailableError } from "../errors.ts";
-import type { Handler } from "../http/types.ts";
+import { buildWelcomeEmailJob } from "../domain/welcome-email-job.ts";
+import { QueueUnavailableError } from "../errors/queue-errors.ts";
+import type { AppDeps } from "../types/deps.ts";
+import type { Handler } from "../types/http.ts";
+import type { SignupRequest } from "../types/job.ts";
 
 export function createSignupHandler(
   deps: AppDeps,

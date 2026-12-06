@@ -1,5 +1,5 @@
-import type { AppDeps } from "../deps.ts";
-import type { Handlers } from "../http/types.ts";
+import type { AppDeps } from "../types/deps.ts";
+import type { Handlers } from "../types/http.ts";
 import { createDebugOutboxHandler } from "./debug.ts";
 import { healthHandler } from "./health.ts";
 import { createSignupHandler } from "./signup.ts";

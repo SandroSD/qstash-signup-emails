@@ -6,6 +6,25 @@
 /** HTTP status QStash understands as "do not retry this message": it goes straight to the dead-letter queue. */
 export const NON_RETRYABLE_STATUS = 489;
 
+export const LOG_LEVELS = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
+
+/** Values the app uses when an environment variable is empty or missing. */
+export const CONFIG_DEFAULTS = {
+  PORT: 3000,
+  LOG_LEVEL: "info",
+  QSTASH_URL: "http://localhost:8080",
+  WELCOME_DELAY_SECONDS: 30,
+  QSTASH_RETRIES: 3,
+} as const;
+
+/** Values of the `status` field in successful JSON responses. */
+export const RESPONSE_STATUS = {
+  OK: "ok",
+  SENT: "sent",
+  ALREADY_SENT: "already_sent",
+  RECEIVED: "received",
+} as const;
+
 export const HEADERS = {
   UPSTASH_SIGNATURE: "upstash-signature",
   UPSTASH_RETRIED: "upstash-retried",

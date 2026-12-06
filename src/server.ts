@@ -1,15 +1,12 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { createApp } from "./app.ts";
-import { loadConfig } from "./config.ts";
+import { loadConfig } from "./config/load-config.ts";
 import { LOG_EVENTS } from "./constants.ts";
 import { createLogger } from "./infra/logger.ts";
 import { FakeMailer } from "./infra/mailer-fake.ts";
-import {
-  createQStashClient,
-  createQStashReceiver,
-  QStashPublisher,
-  QStashSignatureVerifier,
-} from "./infra/qstash.ts";
+import { createQStashClient, createQStashReceiver } from "./infra/qstash-client.ts";
+import { QStashPublisher } from "./infra/qstash-publisher.ts";
+import { QStashSignatureVerifier } from "./infra/qstash-verifier.ts";
 
 const config = loadConfig();
 const logger = createLogger(config.LOG_LEVEL);

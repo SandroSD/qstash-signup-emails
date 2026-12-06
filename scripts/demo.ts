@@ -2,6 +2,8 @@
 // Usage: pnpm demo <signup|retries|non-retryable|duplicate>
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@upstash/qstash";
+import { CONFIG_DEFAULTS } from "../src/constants.ts";
+import { routes } from "../src/http/routes.ts";
 
 type Scenario = "signup" | "retries" | "non-retryable" | "duplicate";
 const scenarios: Scenario[] = ["signup", "retries", "non-retryable", "duplicate"];
@@ -12,7 +14,8 @@ if (scenario === undefined || !scenarios.includes(scenario)) {
   process.exit(1);
 }
 
-const appUrl = process.env.APP_URL ?? `http://localhost:${process.env.PORT ?? "3000"}`;
+const appUrl =
+  process.env.APP_URL ?? `http://localhost:${process.env.PORT ?? CONFIG_DEFAULTS.PORT}`;
 const email = `demo-${Date.now()}@example.com`;
 
 interface SignupResponse {
@@ -30,13 +33,13 @@ const log = (message: string) =>
   console.log(`${new Date().toISOString().slice(11, 23)} ${message}`);
 
 async function signup(simulate?: object): Promise<SignupResponse> {
-  const response = await fetch(`${appUrl}/signup`, {
+  const response = await fetch(`${appUrl}${routes.signup.path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ email, name: "Ada", ...(simulate ? { simulate } : {}) }),
   });
   const body = (await response.json()) as SignupResponse;
-  log(`POST /signup -> ${response.status} ${JSON.stringify(body)}`);
+  log(`POST ${routes.signup.path} -> ${response.status} ${JSON.stringify(body)}`);
   if (response.status !== 202) {
     process.exit(1);
   }
@@ -46,7 +49,7 @@ async function signup(simulate?: object): Promise<SignupResponse> {
 async function waitForEmail(signupId: string, timeoutMs: number): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const response = await fetch(`${appUrl}/debug/outbox`);
+    const response = await fetch(`${appUrl}${routes.debugOutbox.path}`);
     const outbox = (await response.json()) as OutboxResponse;
     const sent = outbox.sent.find((item) => item.signupId === signupId);
     if (sent) {
@@ -77,7 +80,7 @@ switch (scenario) {
     const sent = await waitForEmail(signupId, 30_000);
     log(sent ? "unexpected: the email was sent" : "as expected, nothing was sent");
     const client = new Client({
-      baseUrl: process.env.QSTASH_URL ?? "http://localhost:8080",
+      baseUrl: process.env.QSTASH_URL ?? CONFIG_DEFAULTS.QSTASH_URL,
       token: process.env.QSTASH_TOKEN ?? "",
       devMode: false,
     });

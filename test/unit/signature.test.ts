@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createQStashReceiver, QStashSignatureVerifier } from "../../src/infra/qstash.ts";
+import { createQStashReceiver } from "../../src/infra/qstash-client.ts";
+import { QStashSignatureVerifier } from "../../src/infra/qstash-verifier.ts";
 import { CURRENT_KEY, NEXT_KEY, signQStashJwt } from "./helpers/qstash-jwt.ts";
 
 const URL = "http://app.test:3000/jobs/welcome-email";

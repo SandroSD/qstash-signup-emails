@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  AppError,
-  InvalidJsonError,
-  NonRetryableError,
-  QueueUnavailableError,
-  SimulatedUnavailableError,
-  ValidationError,
-} from "../../src/errors.ts";
+import { AppError } from "../../src/errors/app-error.ts";
+import { NonRetryableError, SimulatedUnavailableError } from "../../src/errors/job-errors.ts";
+import { QueueUnavailableError } from "../../src/errors/queue-errors.ts";
+import { InvalidJsonError, ValidationError } from "../../src/errors/request-errors.ts";
 
 describe("AppError classes", () => {
   it("carry the status, code and event the error handler needs", () => {

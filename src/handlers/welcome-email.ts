@@ -1,9 +1,13 @@
-import { ERROR_CODES, HEADERS, LOG_EVENTS } from "../constants.ts";
-import type { AppDeps } from "../deps.ts";
+import { ERROR_CODES, HEADERS, LOG_EVENTS, RESPONSE_STATUS } from "../constants.ts";
 import { decideOutcome } from "../domain/failure-sim.ts";
-import type { WelcomeEmailJob } from "../domain/welcome-email.ts";
-import { NonRetryableError, SimulatedFailureError, SimulatedUnavailableError } from "../errors.ts";
-import type { Handler } from "../http/types.ts";
+import {
+  NonRetryableError,
+  SimulatedFailureError,
+  SimulatedUnavailableError,
+} from "../errors/job-errors.ts";
+import type { AppDeps } from "../types/deps.ts";
+import type { Handler } from "../types/http.ts";
+import type { WelcomeEmailJob } from "../types/job.ts";
 
 /** Value of the Upstash-Retried header: 0 on the first delivery, 1 on the first retry, and so on. */
 function parseRetried(value: string | undefined): number {
@@ -32,7 +36,7 @@ export function createWelcomeEmailHandler(deps: AppDeps): Handler<WelcomeEmailJo
         { ...logContext, event: LOG_EVENTS.JOB_DUPLICATE_SKIPPED },
         LOG_EVENTS.JOB_DUPLICATE_SKIPPED,
       );
-      return { status: 200, body: { status: "already_sent" } };
+      return { status: 200, body: { status: RESPONSE_STATUS.ALREADY_SENT } };
     }
 
     const outcome = decideOutcome(job.simulate, retried);
@@ -71,6 +75,6 @@ export function createWelcomeEmailHandler(deps: AppDeps): Handler<WelcomeEmailJo
       deps.now(),
     );
     deps.logger.info({ ...logContext, event: LOG_EVENTS.MAIL_SENT }, LOG_EVENTS.MAIL_SENT);
-    return { status: 200, body: { status: "sent" } };
+    return { status: 200, body: { status: RESPONSE_STATUS.SENT } };
   };
 }
