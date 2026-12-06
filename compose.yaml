@@ -1,0 +1,12 @@
+# Local QStash dev server (in memory, no account, no card).
+# Licensed by Upstash for development only: never use it in production.
+services:
+  qstash:
+    image: public.ecr.aws/upstash/qstash:latest
+    command: ["qstash", "dev"]
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+    extra_hosts:
+      # Lets the container reach the app running on your machine on Linux too.
+      - "host.docker.internal:host-gateway"

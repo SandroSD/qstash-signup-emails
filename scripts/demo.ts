@@ -1,0 +1,96 @@
+// Runs one scenario against the app that is already running (pnpm dev) and the local QStash dev server.
+// Usage: pnpm demo <signup|retries|non-retryable|duplicate>
+import { setTimeout as sleep } from "node:timers/promises";
+import { Client } from "@upstash/qstash";
+
+type Scenario = "signup" | "retries" | "non-retryable" | "duplicate";
+const scenarios: Scenario[] = ["signup", "retries", "non-retryable", "duplicate"];
+
+const scenario = process.argv[2] as Scenario | undefined;
+if (scenario === undefined || !scenarios.includes(scenario)) {
+  console.error(`Usage: pnpm demo <${scenarios.join("|")}>`);
+  process.exit(1);
+}
+
+const appUrl = process.env.APP_URL ?? `http://localhost:${process.env.PORT ?? "3000"}`;
+const email = `demo-${Date.now()}@example.com`;
+
+interface SignupResponse {
+  signupId: string;
+  messageId: string;
+  deduplicated: boolean;
+  deliverAfter: string;
+}
+
+interface OutboxResponse {
+  sent: { signupId: string; to: string; attempt: number; sentAt: string }[];
+}
+
+const log = (message: string) =>
+  console.log(`${new Date().toISOString().slice(11, 23)} ${message}`);
+
+async function signup(simulate?: object): Promise<SignupResponse> {
+  const response = await fetch(`${appUrl}/signup`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, name: "Ada", ...(simulate ? { simulate } : {}) }),
+  });
+  const body = (await response.json()) as SignupResponse;
+  log(`POST /signup -> ${response.status} ${JSON.stringify(body)}`);
+  if (response.status !== 202) {
+    process.exit(1);
+  }
+  return body;
+}
+
+async function waitForEmail(signupId: string, timeoutMs: number): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const response = await fetch(`${appUrl}/debug/outbox`);
+    const outbox = (await response.json()) as OutboxResponse;
+    const sent = outbox.sent.find((item) => item.signupId === signupId);
+    if (sent) {
+      log(`email sent to ${sent.to} on delivery number ${sent.attempt}`);
+      return true;
+    }
+    await sleep(500);
+  }
+  log(`no email after ${timeoutMs / 1000} s`);
+  return false;
+}
+
+switch (scenario) {
+  case "signup": {
+    const { signupId } = await signup();
+    await waitForEmail(signupId, 60_000);
+    break;
+  }
+  case "retries": {
+    // The endpoint answers 500 twice, so the email is sent on the third delivery.
+    const { signupId } = await signup({ mode: "fail-n", times: 2 });
+    await waitForEmail(signupId, 90_000);
+    break;
+  }
+  case "non-retryable": {
+    // The endpoint answers 489 with the non-retryable header: QStash must not retry.
+    const { signupId } = await signup({ mode: "non-retryable" });
+    const sent = await waitForEmail(signupId, 30_000);
+    log(sent ? "unexpected: the email was sent" : "as expected, nothing was sent");
+    const client = new Client({
+      baseUrl: process.env.QSTASH_URL ?? "http://localhost:8080",
+      token: process.env.QSTASH_TOKEN ?? "",
+      devMode: false,
+    });
+    const dlq = await client.dlq.listMessages();
+    log(`messages in the dead-letter queue: ${dlq.messages.length}`);
+    break;
+  }
+  case "duplicate": {
+    // The same address twice in a row: QStash accepts both calls but enqueues one message.
+    const first = await signup();
+    const second = await signup();
+    log(`first deduplicated: ${first.deduplicated}, second deduplicated: ${second.deduplicated}`);
+    await waitForEmail(first.signupId, 60_000);
+    break;
+  }
+}
