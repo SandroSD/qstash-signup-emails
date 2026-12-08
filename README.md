@@ -4,8 +4,6 @@ Reliable delayed sign-up emails in Node.js and TypeScript, built on [QStash](htt
 
 The example is small on purpose. It is meant to be read, run and broken.
 
-> I built this while exploring different tools for reliable delayed emails. Upstash covered my time for this work; the code, the measurements and the conclusions are my own.
-
 ## What it shows
 
 - A delayed message (`delay`) and a retry schedule (`retries`, `retryDelay`).
